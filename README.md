@@ -13,13 +13,16 @@ Infra (postgres/redis/qdrant/directus) compartilhada com o Tilit.
 
 ## Importar backup do protótipo (SanjaSmartLocal)
 
-Cria o funil "Comercial Sanja Smart" com as 7 etapas e importa os leads. Sem `--gravar`
-só mostra o resumo. Rodar de novo não duplica nem sobrescreve leads já importados.
+Junta os leads no funil principal do CRM, criando as colunas que faltarem. Sem `--gravar`
+só mostra o plano:
 
     docker exec -i sanjasmart_app node dist/importar-backup-crm.js - < backup.json
-    docker exec -i sanjasmart_app node dist/importar-backup-crm.js - --gravar < backup.json
 
-O Growth Command Center lê só o funil principal: depois de importar, marque "Comercial Sanja
-Smart" como principal no CRM (os novos contatos do WhatsApp passam a entrar em "Qualificados").
+- **Mesmo nome:** o contato existente recebe o que está vazio (valor, canal, produto,
+  cidade, notas, próxima ação). Etapa, nome e telefone não mudam.
+- **Nome parecido:** a gravação fica travada até decidir cada caso com
+  `--juntar=<idDoBackup>:<idDoContato>` ou `--novo=<idDoBackup>` (o plano mostra os dois).
+- **Sem parecido:** o lead é criado.
 
-O backup tem dados de clientes: não versionar.
+Revisado o plano, repita o comando acrescentando as decisões e `--gravar`. Rodar de novo não
+duplica. O backup tem dados de clientes: não versionar.
