@@ -4237,7 +4237,7 @@
                 </svg>
               </span>
             </span>
-            <span class="nav-label">CRM</span>
+            <span class="nav-label">Pipeline</span>
           </button>
         <button type="button" class="nav-item" data-modulo="comercial" data-view="campanhas" onclick="switchView('campanhas')">
             <span class="nav-icon-wrap">
@@ -4677,7 +4677,7 @@
         <div class="chat-wrap">
           <iframe
             id="crm-frame"
-            title="CRM"
+            title="Pipeline"
             allow="clipboard-read; clipboard-write"
           ></iframe>
         </div>
@@ -5769,7 +5769,7 @@
       frame.onload = function () {
         frame.setAttribute('data-crm-ok', '1');
       };
-      frame.src = '/crm/?v=' + Date.now();
+      frame.src = '/dashboard/?tela=pipeline&v=' + Date.now();
     }
 
     function garantirDashboardFrame() {
