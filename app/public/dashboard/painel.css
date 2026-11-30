@@ -971,3 +971,8 @@ body[data-page=seo] .top{padding-bottom:8px;margin-bottom:12px}
 .chgrid span,.chgrid b,.row .n{overflow:hidden;text-overflow:ellipsis}
 .fc-bar{margin-bottom:84px}
 .fc-bar .mk[style*="top:62px"]::before{display:none}
+
+/* Notas do lead no Pipeline */
+.modal textarea{width:100%;padding:10px 12px;border-radius:9px;background:#000;border:1px solid var(--line);color:var(--white);font:inherit;resize:vertical;margin-bottom:8px}
+.modal textarea:focus{outline:0;border-color:var(--blue)}
+.nota{margin-top:10px;padding-left:10px;border-left:2px solid var(--blue);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.nota small{display:block;color:var(--mut);font-size:10.5px}

@@ -12,6 +12,7 @@
 <body data-view="overview" data-page="dash">
 <aside class="side">
   <nav id="nav">
+    <a href="#pipeline" data-page="pipe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/></svg>Pipeline</a>
     <a href="#kpis" data-view="overview" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
     <a href="#funil" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>Funil</a>
     <a href="#performance" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Performance</a>
@@ -37,9 +38,12 @@
       </div>
       <button class="btn ghost" id="cfgBtn">Meta</button><button class="btn reportBtn">GERAR RELATÓRIO</button>
     </div>
+    <div class="ctrl pipeonly">
+      <button class="btn" id="novoLead">+ Novo lead</button><button class="btn ghost" id="perdidosBtn">Perdidos</button><button class="btn reportBtn">GERAR RELATÓRIO</button>
+    </div>
     </header>
 
-  <div id="pageDash"><div class="panel" id="emptyDash" style="margin-bottom:20px"><div class="empty"><span id="statusText">Carregando dados do CRM…</span><br><button class="btn" id="crmBtn">Abrir CRM</button></div></div>
+  <div id="pageDash"><div class="panel" id="emptyDash" style="margin-bottom:20px"><div class="empty"><span id="statusText">Carregando dados do CRM…</span><br><button class="btn" id="crmBtn">Abrir Pipeline</button></div></div>
 <section id="ceo" class="blk v-ceo">
     <div class="ceo-grid" id="ceoKpis"></div>
     <div class="two">
@@ -86,12 +90,18 @@
 
   <section class="blk two v-overview">
     <div class="panel wide">
-      <div class="ph"><h3>Oportunidades críticas</h3><span class="note">Somente leitura · fonte: CRM</span></div>
+      <div class="ph"><h3>Oportunidades críticas</h3><span class="note">Somente leitura · fonte: Pipeline</span></div>
       <div class="tbl-wrap"><table id="critical"></table></div>
     </div>
     <div class="panel"><h3>VGV por produto</h3><div id="mix"></div></div>
   </section>
 </div>
+<div id="pagePipe">
+  <div class="panel" id="emptyPipe" style="display:none;margin-bottom:14px"><div class="empty">Nenhum lead no Pipeline ainda. Use “+ Novo lead” para começar.</div></div>
+  <div class="kstrip" id="kstrip"></div>
+  <div class="kan" id="kanban"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
 <div class="mask" id="mask"><div class="modal" id="modalBox"></div></div>
 <div id="pageSeo">
  <div class="seo-title"><h2>SEO — Origem Geográfica dos Leads</h2><p>Distribuição territorial das oportunidades do CRM.</p></div>
@@ -116,5 +126,6 @@
 <script src="vendor/leaflet.markercluster.js"></script>
 <script src="geo.js"></script>
 <script src="app.js"></script>
+<script src="pipeline.js"></script>
 </body>
 </html>
