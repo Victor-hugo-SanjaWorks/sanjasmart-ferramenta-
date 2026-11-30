@@ -1,8 +1,8 @@
 /**
- * Leitura dos dados do funil principal para o Growth Command Center.
+ * Leitura do funil comercial para o Growth Command Center (Pipeline e indicadores).
  */
 import { pool } from './pg-pool.js';
-import { obterPipelinePrincipal } from './crm-pipelines.js';
+import { FUNIL_ID, garantirFunilComercial } from './crm-funil-comercial.js';
 import {
   montarDados,
   type CampoCrm,
@@ -10,16 +10,17 @@ import {
   type ContatoCrm,
   type DadosDashboard,
   type MovimentoCrm,
+  type NotaCrm,
   type TarefaCrm,
 } from './crm-dashboard-modelo.js';
 
 const CHAVE_META = 'dashboard_meta';
 
 export async function obterDadosComerciais(): Promise<DadosDashboard> {
-  const pipeline = await obterPipelinePrincipal(pool);
+  await garantirFunilComercial();
   const { rows: colunas } = await pool.query<ColunaCrm>(
     `SELECT id, titulo FROM crm_colunas WHERE pipeline_id = $1 ORDER BY ordem ASC`,
-    [pipeline?.id ?? ''],
+    [FUNIL_ID],
   );
   const ids = colunas.map((c) => c.id);
   const { rows: contatos } = await pool.query<ContatoCrm>(
@@ -28,7 +29,7 @@ export async function obterDadosComerciais(): Promise<DadosDashboard> {
     [ids],
   );
   const contatoIds = contatos.map((c) => c.id);
-  const [movimentos, tarefas, campos, meta] = await Promise.all([
+  const [movimentos, tarefas, campos, meta, notas] = await Promise.all([
     pool.query<MovimentoCrm>(
       `SELECT contato_id, detalhe, em FROM crm_contato_timeline
         WHERE tipo = 'kanban' AND contato_id = ANY($1)`,
@@ -47,6 +48,11 @@ export async function obterDadosComerciais(): Promise<DadosDashboard> {
       `SELECT valor FROM crm_config WHERE chave = $1`,
       [CHAVE_META],
     ),
+    pool.query<NotaCrm>(
+      `SELECT contato_id, id, texto, criado_em FROM crm_contato_notas
+        WHERE contato_id = ANY($1) ORDER BY criado_em DESC`,
+      [contatoIds],
+    ),
   ]);
 
   return montarDados({
@@ -55,6 +61,7 @@ export async function obterDadosComerciais(): Promise<DadosDashboard> {
     movimentos: movimentos.rows,
     tarefas: tarefas.rows,
     campos: campos.rows,
+    notas: notas.rows,
     meta: Number(meta.rows[0]?.valor?.valor) || 0,
   });
 }
