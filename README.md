@@ -11,15 +11,18 @@ Infra (postgres/redis/qdrant/directus) compartilhada com o Tilit.
 - Prompt do cliente: edite `prompt-cliente.txt` e reinicie o app
 - Pendencias ao ativar: DNS do dominio, instancia Evolution real, conta Chatwoot no .env
 
-## Importar backup do protótipo (SanjaSmartLocal)
+## Pipeline comercial
 
-Cria o funil "Comercial Sanja Smart" com as 7 etapas e importa os leads. Sem `--gravar`
-só mostra o resumo. Rodar de novo não duplica nem sobrescreve leads já importados.
+Comercial > Pipeline é o quadro de leads do time de vendas, e Comercial > Dashboard mostra os
+indicadores dele. Os dois usam o funil "Comercial Sanja Smart", separado do funil principal: os
+contatos que chegam pelo WhatsApp não entram no quadro (o CRM antigo continua em `/crm/`).
+
+### Importar backup do protótipo (SanjaSmartLocal)
+
+Sem `--gravar` só mostra o resumo. Rodar de novo não duplica nem sobrescreve leads já importados.
+Não marque esse funil como principal.
 
     docker exec -i sanjasmart_app node dist/importar-backup-crm.js - < backup.json
     docker exec -i sanjasmart_app node dist/importar-backup-crm.js - --gravar < backup.json
-
-O Growth Command Center lê só o funil principal: depois de importar, marque "Comercial Sanja
-Smart" como principal no CRM (os novos contatos do WhatsApp passam a entrar em "Qualificados").
 
 O backup tem dados de clientes: não versionar.
