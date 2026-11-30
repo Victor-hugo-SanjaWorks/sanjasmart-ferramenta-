@@ -118,7 +118,7 @@ async function gravar(leads: Lead[], meta: number | undefined): Promise<number> 
 
     if (meta && meta > 0) {
       await db.query(
-        `INSERT INTO crm_config (chave, valor) VALUES ('meta_vgv', $1::jsonb) ON CONFLICT (chave) DO NOTHING`,
+        `INSERT INTO crm_config (chave, valor) VALUES ('dashboard_meta', $1::jsonb) ON CONFLICT (chave) DO NOTHING`,
         [JSON.stringify({ valor: meta })],
       );
     }
