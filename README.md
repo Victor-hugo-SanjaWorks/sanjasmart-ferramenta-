@@ -19,4 +19,7 @@ só mostra o resumo. Rodar de novo não duplica nem sobrescreve leads já import
     docker exec -i sanjasmart_app node dist/importar-backup-crm.js - < backup.json
     docker exec -i sanjasmart_app node dist/importar-backup-crm.js - --gravar < backup.json
 
+O Growth Command Center lê só o funil principal: depois de importar, marque "Comercial Sanja
+Smart" como principal no CRM (os novos contatos do WhatsApp passam a entrar em "Qualificados").
+
 O backup tem dados de clientes: não versionar.
