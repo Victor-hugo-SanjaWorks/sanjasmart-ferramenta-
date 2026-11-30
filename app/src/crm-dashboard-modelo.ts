@@ -142,7 +142,9 @@ export function montarDados(entrada: {
       .sort((a, b) => a.at - b.at);
 
     // Com movimentos registrados, o contato entrou pela 1ª etapa; sem eles, nasceu onde está.
-    passos.push({ s: ordenados.length ? 0 : atual, at: criado }, ...ordenados);
+    // Um registro na própria data de criação (leads importados) já diz em que etapa o contato nasceu.
+    if (ordenados[0]?.at !== criado) passos.push({ s: ordenados.length ? 0 : atual, at: criado });
+    passos.push(...ordenados);
     if (passos[passos.length - 1].s !== atual) {
       passos.push({ s: atual, at: Math.max(criado, new Date(c.atualizado_em).getTime()) });
     }

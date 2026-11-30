@@ -10,3 +10,16 @@ Infra (postgres/redis/qdrant/directus) compartilhada com o Tilit.
 - Master (licenca IA): https://ia.sanjaworks.com/admin
 - Prompt do cliente: edite `prompt-cliente.txt` e reinicie o app
 - Pendencias ao ativar: DNS do dominio, instancia Evolution real, conta Chatwoot no .env
+
+## Importar backup do protótipo (SanjaSmartLocal)
+
+Cria o funil "Comercial Sanja Smart" com as 7 etapas e importa os leads. Sem `--gravar`
+só mostra o resumo. Rodar de novo não duplica nem sobrescreve leads já importados.
+
+    docker exec -i sanjasmart_app node dist/importar-backup-crm.js - < backup.json
+    docker exec -i sanjasmart_app node dist/importar-backup-crm.js - --gravar < backup.json
+
+O Growth Command Center lê só o funil principal: depois de importar, marque "Comercial Sanja
+Smart" como principal no CRM (os novos contatos do WhatsApp passam a entrar em "Qualificados").
+
+O backup tem dados de clientes: não versionar.
