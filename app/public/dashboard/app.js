@@ -233,8 +233,8 @@ function buildData(period) {
 }
 
 const brl = v => "R$ " + Math.round(v).toLocaleString("pt-BR");
-/* O painel fica num iframe: abrir o CRM é trocar a aba do pai. */
-const openCrm = () => { if (window.parent !== window && window.parent.switchView) window.parent.switchView("crm"); else location.href = "../?aba=crm"; };
+/* O CRM destes leads é a aba Pipeline desta mesma página. */
+const openCrm = () => showPage("pipe");
 const modal = h => { $("modalBox").innerHTML = h; $("mask").classList.add("on"); };
 const closeModal = () => $("mask").classList.remove("on");
 const aviso = (titulo, texto) => { modal(`<h3>${titulo}</h3><p class="note">${texto}</p><div class="acts"><button class="btn" id="rOk">Ok</button></div>`); $("rOk").onclick = closeModal; };
@@ -260,13 +260,13 @@ function status(msg) {
   document.querySelectorAll("#pageDash > .blk").forEach(b => b.style.visibility = ready() ? "" : "hidden");
 }
 function renderDash() {
-  status(ready() ? "" : "Ainda não há leads no funil principal do CRM para gerar indicadores.");
+  status(ready() ? "" : "Ainda não há leads no Pipeline para gerar indicadores.");
   if (ready()) render();
 }
 function showPage(p) {
   document.body.dataset.page = p;
-  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", p === "seo" ? a.dataset.page === "seo" : a.getAttribute("href") === "#kpis"));
-  if (p === "seo") renderSeo(); else { renderDash(); setView(view); }
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", p === "dash" ? a.getAttribute("href") === "#kpis" : a.dataset.page === p));
+  if (p === "seo") renderSeo(); else if (p === "pipe") renderPipeline(); else { renderDash(); setView(view); }
   window.scrollTo(0, 0);
 }
 
@@ -285,9 +285,11 @@ async function load() {
     CRM.leads = d.leads.map(l => ({ ...l, geo: l.origem ? geo(l.origem) : null }));
     CHANNELS = [...new Set(CRM.leads.map(l => l.channel))].sort();
     PRODUCTS = [...new Set(CRM.leads.map(l => l.product).filter(Boolean))].sort();
-    if (document.body.dataset.page === "seo") renderSeo(); else renderDash();
+    const pagina = document.body.dataset.page;
+    if (pagina === "seo") renderSeo(); else if (pagina === "pipe") renderPipeline(); else renderDash();
   } catch (e) {
     console.warn("[dashboard]", e);
+    if (!lastPayload && document.body.dataset.page === "pipe") aviso("Pipeline", esc(e.message));
     if (!lastPayload) status(e.message || "Não foi possível carregar os dados do CRM.");
   }
 }
@@ -422,7 +424,7 @@ function initSeoMap() {
   SEO.group = L.markerClusterGroup({ maxClusterRadius: 44, showCoverageOnHover: false, spiderfyOnMaxZoom: true, zoomToBoundsOnClick: true, spiderfyDistanceMultiplier: 1.6,
     iconCreateFunction: c => { const n = c.getChildCount(), s = n < 10 ? 36 : n < 50 ? 44 : 54, hl = c.getAllChildMarkers().some(x => x.options.hl); return L.divIcon({ html: `<span>${n}</span>`, className: "seo-cl" + (hl ? " hl" : ""), iconSize: [s, s] }); } }).addTo(m);
   m.fitBounds([[-33.8, -73.9], [5.4, -34.8]]);
-  m.on("popupopen", e => { const b = e.popup.getElement().querySelector("[data-open]"); if (b) b.onclick = () => { m.closePopup(); openCrm(); }; });
+  m.on("popupopen", e => { const b = e.popup.getElement().querySelector("[data-open]"); if (b) b.onclick = () => { m.closePopup(); openCrm(); abrirLead(b.dataset.open); }; });
 }
 function seoSelect(s) { SEO.sel = SEO.sel && SEO.sel.type === s.type && SEO.sel.uf === s.uf && SEO.sel.city === s.city ? null : s; SEO.fit = true; renderSeo(); }
 function seoMatch(l) { const s = SEO.sel; return !!s && (s.type === "uf" ? l.geo.uf === s.uf : l.geo.city === s.city && l.geo.uf === s.uf); }
@@ -450,12 +452,12 @@ function renderSeo() {
   view.forEach(l => {
     const hl = seoMatch(l), ll = [l.geo.lat, l.geo.lon], sit = sitOf(l);
     const mk = L.marker(ll, { hl, icon: L.divIcon({ className: "seo-dot " + sit + (hl ? " hl" : ""), html: "<i></i>", iconSize: [22, 22] }), title: l.name });
-    mk.bindPopup(`<div class="pp"><b>${esc(l.name)}</b><div>${esc(l.geo.city)}/${esc(l.geo.uf)}</div><small>Criado em ${new Date(l.created).toLocaleDateString("pt-BR")}</small><small>Etapa: ${l.lost ? "Perdido (" + esc(STAGES[l.stage]) + ")" : esc(STAGES[l.stage])}</small><small>Canal: ${esc(l.channel)} · ${brl(l.value)}</small><button class="btn" data-open="${l.id}">Abrir CRM</button></div>`);
+    mk.bindPopup(`<div class="pp"><b>${esc(l.name)}</b><div>${esc(l.geo.city)}/${esc(l.geo.uf)}</div><small>Criado em ${new Date(l.created).toLocaleDateString("pt-BR")}</small><small>Etapa: ${l.lost ? "Perdido (" + esc(STAGES[l.stage]) + ")" : esc(STAGES[l.stage])}</small><small>Canal: ${esc(l.channel)} · ${brl(l.value)}</small><button class="btn" data-open="${l.id}">Abrir lead</button></div>`);
     SEO.group.addLayer(mk); pts.push(ll); if (hl) hlPts.push(ll);
   });
   $("seoEmpty").style.display = tot ? "none" : "flex";
   if (SEO.fit) { SEO.fit = false; const t = hlPts.length ? hlPts : pts; if (t.length) SEO.map.fitBounds(L.latLngBounds(t), { padding: [60, 60], maxZoom: hlPts.length ? 9 : 8 }); else SEO.map.fitBounds([[-33.8, -73.9], [5.4, -34.8]]); }
-  $("seoMissing").onclick = () => { const L2 = [...failL, ...emptyL]; if (!L2.length) return; modal(`<h3>Leads sem localização válida</h3><div class="mlist">${L2.map(l => `<div><b>${esc(l.name)}</b><small>${l.origem ? esc(l.origem) + " — " + esc((l.geo && l.geo.msg) || "não reconhecido") : "Origem geográfica não preenchida"}</small><button class="btn ghost" data-fix="${l.id}">Abrir CRM</button></div>`).join("")}</div><div class="acts"><button class="btn ghost" id="mlClose">Fechar</button></div>`); $("mlClose").onclick = closeModal; $("modalBox").querySelectorAll("[data-fix]").forEach(b => b.onclick = () => { closeModal(); openCrm(); }); };
+  $("seoMissing").onclick = () => { const L2 = [...failL, ...emptyL]; if (!L2.length) return; modal(`<h3>Leads sem localização válida</h3><div class="mlist">${L2.map(l => `<div><b>${esc(l.name)}</b><small>${l.origem ? esc(l.origem) + " — " + esc((l.geo && l.geo.msg) || "não reconhecido") : "Origem geográfica não preenchida"}</small><button class="btn ghost" data-fix="${l.id}">Abrir Pipeline</button></div>`).join("")}</div><div class="acts"><button class="btn ghost" id="mlClose">Fechar</button></div>`); $("mlClose").onclick = closeModal; $("modalBox").querySelectorAll("[data-fix]").forEach(b => b.onclick = () => { closeModal(); openCrm(); }); };
 }
 function bindSeo() {
   const map = { sfFrom: "from", sfTo: "to", sfUf: "uf", sfCity: "city", sfStage: "stage", sfChan: "chan", sfStatus: "status" };

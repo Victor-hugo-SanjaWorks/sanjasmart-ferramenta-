@@ -36,6 +36,13 @@ export interface CampoCrm {
   valor: string;
 }
 
+export interface NotaCrm {
+  contato_id: string;
+  id: string;
+  texto: string;
+  criado_em: Date | string;
+}
+
 export interface LeadDashboard {
   id: string;
   name: string;
@@ -51,6 +58,7 @@ export interface LeadDashboard {
   lost: boolean;
   lostAt: number | null;
   origem: string;
+  notes: { id: string; at: number; text: string }[];
 }
 
 export interface DadosDashboard {
@@ -61,6 +69,9 @@ export interface DadosDashboard {
   leads: LeadDashboard[];
 }
 
+// Mesmos nomes de CAMPO_PERDIDO e CAMPO_ARQUIVADO: o modelo fica sem dependência de banco.
+const CAMPO_PERDIDO = 'Perdido em';
+const CAMPO_ARQUIVADO = 'Arquivado em';
 const RE_STANDBY = /stand\s*-?\s*by|pausad/i;
 const RE_PERDIDO = /perdid|descartad|cancelad/i;
 const RE_MOVIMENTO = /^Para a coluna "(.*)"$/;
@@ -96,6 +107,7 @@ export function montarDados(entrada: {
   movimentos: MovimentoCrm[];
   tarefas: TarefaCrm[];
   campos: CampoCrm[];
+  notas?: NotaCrm[];
   meta: number;
 }): DadosDashboard {
   const tipo = (titulo: string) =>
@@ -125,6 +137,7 @@ export function montarDados(entrada: {
   const movimentos = agrupar(entrada.movimentos);
   const tarefas = agrupar(entrada.tarefas);
   const campos = agrupar(entrada.campos);
+  const notas = agrupar(entrada.notas ?? []);
 
   const leads: LeadDashboard[] = [];
   for (const c of entrada.contatos) {
@@ -149,10 +162,13 @@ export function montarDados(entrada: {
       passos.push({ s: atual, at: Math.max(criado, new Date(c.atualizado_em).getTime()) });
     }
 
-    const perdido = atual === -1;
+    const marca = (chave: string) => campos.get(c.id)?.find((x) => x.chave === chave)?.valor;
+    if (marca(CAMPO_ARQUIVADO)) continue;
+    const perdidoEm = marca(CAMPO_PERDIDO);
+    const perdido = atual === -1 || Boolean(perdidoEm);
     const history = passos.filter((p) => p.s !== -1);
     if (!history.length) history.push({ s: 0, at: criado });
-    const lostAt = perdido ? passos[passos.length - 1].at : null;
+    const lostAt = !perdido ? null : perdidoEm ? new Date(perdidoEm).getTime() : passos[passos.length - 1].at;
 
     const campo = (nomes: string[]) => {
       const lista = campos.get(c.id) ?? [];
@@ -172,7 +188,7 @@ export function montarDados(entrada: {
       id: c.id,
       name: c.nome,
       value: lerValor(c.valor_oportunidade),
-      stage: perdido ? history[history.length - 1].s : atual,
+      stage: atual === -1 ? history[history.length - 1].s : atual,
       channel: /^chatwoot$/i.test(origem) ? 'Atendimento' : origem || 'Não informado',
       product: campo(CAMPOS_PRODUTO),
       action: proxima?.titulo ?? '',
@@ -182,6 +198,7 @@ export function montarDados(entrada: {
       lost: perdido,
       lostAt,
       origem: campo(CAMPOS_LOCAL),
+      notes: (notas.get(c.id) ?? []).map((n) => ({ id: n.id, at: new Date(n.criado_em).getTime(), text: n.texto })),
     });
   }
 

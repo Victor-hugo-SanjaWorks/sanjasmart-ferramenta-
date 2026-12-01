@@ -9,11 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { inicializarBancoCrm } from './crm-store.js';
 import { pool } from './pg-pool.js';
-
-const ETAPAS = ['Qualificados', 'Proj. Ilustrativo', 'Proposta', 'Negociação', 'Fechamento', 'Contrato', 'Standby'];
-const CORES = ['#10205F', '#1634B8', '#145CFF', '#4C8DFF', '#A9C6FF', '#10B981', '#D93A3A'];
-const PIPELINE_ID = 'pipe-sanja';
-const colunaId = (etapa: number) => `col-sanja-${etapa}`;
+import { CAMPO_PERDIDO, ETAPAS, colunaDaEtapa, garantirFunilComercial } from './crm-funil-comercial.js';
 
 type Lead = {
   id: string;
@@ -29,6 +25,7 @@ type Lead = {
   history?: { s: number; at: number }[];
   notes?: { id: string; at: number; text: string }[];
   lost?: boolean;
+  lostAt?: number | null;
 };
 type Backup = { format: string; version: number; target?: number; leads: Lead[]; archived?: Lead[] };
 
@@ -61,19 +58,7 @@ async function gravar(leads: Lead[], meta: number | undefined): Promise<number> 
   let novos = 0;
   try {
     await db.query('BEGIN');
-    await db.query(
-      `INSERT INTO crm_pipelines (id, nome, principal, ordem)
-       SELECT $1, 'Comercial Sanja Smart', FALSE, COALESCE(MAX(ordem), -1) + 1 FROM crm_pipelines
-       ON CONFLICT (id) DO NOTHING`,
-      [PIPELINE_ID],
-    );
-    for (const [i, titulo] of ETAPAS.entries()) {
-      await db.query(
-        `INSERT INTO crm_colunas (id, titulo, cor, ordem, pipeline_id) VALUES ($1,$2,$3,$4,$5)
-         ON CONFLICT (id) DO NOTHING`,
-        [colunaId(i), titulo, CORES[i], i, PIPELINE_ID],
-      );
-    }
+    await garantirFunilComercial(db);
 
     for (const l of leads) {
       const historico = l.history ?? [];
@@ -82,12 +67,13 @@ async function gravar(leads: Lead[], meta: number | undefined): Promise<number> 
       const r = await db.query(
         `INSERT INTO crm_contatos (id, coluna_id, nome, origem, valor_oportunidade, automacao_ativa, criado_em, atualizado_em)
          VALUES ($1,$2,$3,$4,$5,FALSE,$6,$7) ON CONFLICT (id) DO NOTHING`,
-        [l.id, colunaId(l.stage), l.name, l.channel ?? '', String(l.value || 0), iso(l.created), iso(atualizado)],
+        [l.id, colunaDaEtapa(l.stage), l.name, l.channel ?? '', String(l.value || 0), iso(l.created), iso(atualizado)],
       );
       if (!r.rowCount) continue;
       novos++;
 
-      for (const [chave, valor] of [['Produto', l.product], ['Cidade', l.origem]]) {
+      const perdidoEm = l.lost ? iso(l.lostAt ?? atualizado) : '';
+      for (const [chave, valor] of [['Produto', l.product], ['Cidade', l.origem], [CAMPO_PERDIDO, perdidoEm]]) {
         if (!valor) continue;
         await db.query(`INSERT INTO crm_contato_campos (contato_id, chave, valor) VALUES ($1,$2,$3)`, [l.id, chave, valor]);
       }
@@ -138,8 +124,7 @@ async function main(): Promise<void> {
   if (!caminho) throw new Error('Informe o arquivo do backup (ou - para ler da entrada padrão).');
   const b = lerBackup(caminho);
   const arquivados = args.includes('--incluir-arquivados') ? (b.archived ?? []) : [];
-  // Perdidos não têm coluna própria no protótipo: vão para Standby.
-  const leads = [...b.leads, ...arquivados].map((l) => (l.lost ? { ...l, stage: ETAPAS.length - 1 } : l));
+  const leads = [...b.leads, ...arquivados];
 
   console.log(`Leads: ${leads.length} (arquivados ignorados: ${(b.archived?.length ?? 0) - arquivados.length})`);
   for (const [i, nome] of ETAPAS.entries()) {
