@@ -14,6 +14,8 @@ export const colunaDaEtapa = (etapa: number) => `col-sanja-${etapa}`;
 /** Campos personalizados que tiram o lead do quadro sem apagar nada. */
 export const CAMPO_PERDIDO = 'Perdido em';
 export const CAMPO_ARQUIVADO = 'Arquivado em';
+/** Telefone do cliente, guardado como campo do lead (sem a trava de telefone único do CRM do WhatsApp). */
+export const CAMPO_TELEFONE = 'Telefone';
 
 export async function garantirFunilComercial(db: Pick<PoolClient, 'query'> = pool): Promise<void> {
   await db.query(
@@ -40,6 +42,7 @@ export interface DadosLead {
   action: string;
   actionDate: string;
   origem: string;
+  telefone: string;
 }
 
 export class LeadInvalido extends Error {}
@@ -56,10 +59,13 @@ export function validarLead(corpo: unknown): DadosLead {
     action: texto(c.action, 500),
     actionDate: texto(c.actionDate, 10),
     origem: texto(c.origem),
+    telefone: texto(c.telefone, 30),
   };
   if (!dados.name) throw new LeadInvalido('Informe o nome do lead.');
   if (!Number.isFinite(dados.value) || dados.value <= 0) throw new LeadInvalido('Informe um VGV maior que zero.');
   validarEtapa(dados.stage);
+  const digitos = dados.telefone.replace(/\D/g, '');
+  if (dados.telefone && (digitos.length < 8 || digitos.length > 15)) throw new LeadInvalido('Telefone inválido. Informe o DDD e o número.');
   if (dados.actionDate && !/^\d{4}-\d{2}-\d{2}$/.test(dados.actionDate)) throw new LeadInvalido('Data inválida.');
   return dados;
 }
@@ -116,6 +122,7 @@ async function gravarDados(db: PoolClient, id: string, d: DadosLead): Promise<vo
   );
   await definirCampo(db, id, 'Produto', d.product);
   await definirCampo(db, id, 'Cidade', d.origem);
+  await definirCampo(db, id, CAMPO_TELEFONE, d.telefone);
   await db.query(`DELETE FROM crm_contato_tarefas WHERE contato_id = $1 AND status != 'concluida'`, [id]);
   if (d.action) {
     await db.query(
