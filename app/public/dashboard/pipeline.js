@@ -128,6 +128,39 @@ $("kanban").addEventListener("dragstart", e => { const c = e.target.closest(".kc
 $("kanban").addEventListener("dragend", () => { arrastado = null; document.querySelectorAll(".kc.drag,.kcol.over").forEach(x => x.classList.remove("drag", "over")); });
 $("kanban").addEventListener("dragover", e => { const col = e.target.closest(".kcol"); if (!col || !arrastado) return; e.preventDefault(); document.querySelectorAll(".kcol.over").forEach(x => x !== col && x.classList.remove("over")); col.classList.add("over"); });
 $("kanban").addEventListener("drop", e => { const col = e.target.closest(".kcol"); if (!col || !arrastado) return; e.preventDefault(); mover(arrastado, +col.dataset.s); });
+const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const soDigitos = t => String(t || "").replace(/\D/g, "");
+/** Acha o lead pelo nome ou telefone, inclusive os perdidos (que não aparecem em nenhuma coluna). */
+function buscarLeads(termo) {
+  const q = semAcento(termo).trim(), d = soDigitos(termo);
+  if (!q) return [];
+  return CRM.leads.filter(l => semAcento(l.name).includes(q) || (d.length >= 3 && soDigitos(l.phone).includes(d)))
+    .sort((a, b) => a.lost - b.lost || semAcento(a.name).indexOf(q) - semAcento(b.name).indexOf(q) || a.name.localeCompare(b.name, "pt-BR")).slice(0, 8);
+}
+function mostrarBusca() {
+  const termo = $("buscaLead").value, achados = buscarLeads(termo), res = $("buscaRes");
+  res.style.display = termo.trim() ? "block" : "none";
+  res.innerHTML = achados.length ? achados.map(l => `<button type="button" data-lead="${esc(l.id)}"><b>${esc(l.name)}</b><small>${l.lost ? "Perdido · última etapa: " + esc(STAGES[l.stage]) : esc(STAGES[l.stage])} · ${brl(l.value)}${l.phone ? " · " + esc(l.phone) : ""}</small></button>`).join("") : `<p class="note">Nenhum lead encontrado.</p>`;
+}
+function irParaLead(id) {
+  $("buscaRes").style.display = "none";
+  const l = CRM.leads.find(x => x.id === id);
+  if (!l) return;
+  if (l.lost) return abrirLead(id);
+  const c = [...$("kanban").querySelectorAll(".kc")].find(x => x.dataset.id === id);
+  if (!c) return;
+  c.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  c.classList.remove("achado"); void c.offsetWidth; c.classList.add("achado");
+  setTimeout(() => c.classList.remove("achado"), 3000);
+}
+$("buscaLead").oninput = mostrarBusca;
+$("buscaLead").onfocus = mostrarBusca;
+$("buscaLead").onkeydown = e => {
+  if (e.key === "Escape") { $("buscaLead").value = ""; mostrarBusca(); }
+  if (e.key === "Enter") { const p = buscarLeads($("buscaLead").value)[0]; if (p) irParaLead(p.id); }
+};
+$("buscaRes").onclick = e => { const b = e.target.closest("[data-lead]"); if (b) irParaLead(b.dataset.lead); };
+document.addEventListener("click", e => { if (!e.target.closest(".busca")) $("buscaRes").style.display = "none"; });
 $("novoLead").onclick = () => abrirLead();
 $("perdidosBtn").onclick = abrirPerdidos;
 
