@@ -17,6 +17,9 @@ Comercial > Pipeline é o quadro de leads do time de vendas, e Comercial > Dashb
 indicadores dele. Os dois usam o funil "Comercial Sanja Smart", separado do funil principal: os
 contatos que chegam pelo WhatsApp não entram no quadro (o CRM antigo continua em `/crm/`).
 
+O lead guarda o telefone do cliente (campo opcional, 8 a 15 dígitos). O campo de busca no topo do Pipeline
+acha o lead pelo nome (sem diferenciar acento) ou pelo telefone, inclusive os perdidos.
+
 ### Importar backup do protótipo (SanjaSmartLocal)
 
 Sem `--gravar` só mostra o resumo. Rodar de novo não duplica nem sobrescreve leads já importados.

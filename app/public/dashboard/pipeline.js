@@ -23,7 +23,7 @@ function cartao(l) {
   const dias = diasNaEtapa(l), notas = l.notes.length;
   const local = !l.origem ? "" : hasGeo(l) ? `<small class="gl">${esc(l.origem)}</small>` : `<small class="gl bad">${esc(l.origem)} · não reconhecido</small>`;
   return `<div class="kc" draggable="true" tabindex="0" data-id="${esc(l.id)}"><button class="kx" data-x aria-label="Descartar lead" title="Descartar lead (sai do quadro e dos indicadores)">×</button>
-    <b>${esc(l.name)}</b><div class="vl">${brl(l.value)}</div><small>${esc([l.channel, l.product].filter(Boolean).join(" · "))}</small><small>${esc(l.action || "Sem próxima ação")}</small>${local}
+    <b>${esc(l.name)}</b><div class="vl">${brl(l.value)}</div><small>${esc([l.channel, l.product].filter(Boolean).join(" · "))}</small><small>${esc(l.action || "Sem próxima ação")}</small>${l.phone ? `<small>${esc(l.phone)}</small>` : ""}${local}
     ${notas ? `<small>${notas} ${notas > 1 ? "notas" : "nota"} · última ${quando(l.notes[0].at)}</small>` : ""}
     <div class="ft"><span class="tag ${dias > 14 ? "warn" : ""}">${dias} d na etapa</span><span class="mv"><button data-mv="-1" aria-label="Voltar etapa">‹</button> <button data-mv="1" aria-label="Avançar etapa">›</button></span></div></div>`;
 }
@@ -63,18 +63,19 @@ const dataCampo = t => t ? new Date(t).toLocaleDateString("en-CA") : "";
 const listaNotas = notas => notas.map(n => `<div class="nota"><small>${new Date(n.at).toLocaleDateString("pt-BR")} ${new Date(n.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small>${esc(n.text)}</div>`).join("");
 
 function abrirLead(id) {
-  const l = CRM.leads.find(x => x.id === id) || { name: "", value: "", stage: 0, channel: CANAIS_PADRAO[0], product: PRODUTOS_PADRAO[0], action: "", actionDate: null, origem: "", notes: [], history: [] };
+  const l = CRM.leads.find(x => x.id === id) || { name: "", value: "", stage: 0, channel: CANAIS_PADRAO[0], product: PRODUTOS_PADRAO[0], action: "", actionDate: null, origem: "", phone: "", notes: [], history: [] };
   const uniao = (padrao, usados, atual) => [...new Set([...padrao, ...usados, atual].filter(Boolean))].map(v => [v, v]);
   const loc = parseLoc(l.origem || "") || { city: l.origem || "", uf: "" };
   const hist = l.history.map(h => `${esc(STAGES[h.s])} · ${new Date(h.at).toLocaleDateString("pt-BR")}`).join(" → ");
   modal(`<h3>${id ? "Editar lead" : "Novo lead"}</h3><label for="fName">Nome / cliente</label><input id="fName" value="${esc(l.name)}" autocomplete="off">
+    <label for="fTel">Telefone do cliente</label><input id="fTel" type="tel" inputmode="tel" value="${esc(l.phone)}" placeholder="(11) 91234-5678" autocomplete="off">
     <div class="g2"><div><label for="fVal">VGV (R$)</label><input id="fVal" type="number" min="0" step="any" value="${l.value}"></div><div><label for="fStage">Etapa</label>${opcoes("fStage", STAGES.slice(0, etapaMaxima() + 1).map((s, i) => [i, s]), l.stage)}</div></div>
     <div class="g2"><div><label for="fChan">Canal</label>${opcoes("fChan", [["", "Não informado"], ...uniao(CANAIS_PADRAO, CHANNELS.filter(c => c !== "Não informado"), l.channel === "Não informado" ? "" : l.channel)], l.channel)}</div><div><label for="fProd">Produto</label>${opcoes("fProd", [["", "Não informado"], ...uniao(PRODUTOS_PADRAO, PRODUCTS, l.product)], l.product)}</div></div>
     <div class="g2"><div><label for="fAct">Próxima ação</label><input id="fAct" value="${esc(l.action)}"></div><div><label for="fDate">Data</label><input id="fDate" type="date" value="${dataCampo(l.actionDate)}"></div></div>
     <label for="fCity">Origem geográfica do lead</label><div class="g2">${opcoes("fUf", [["", "UF"], ...[...UFS].sort().map(u => [u, u])], loc.uf)}<input id="fCity" value="${esc(loc.city)}" placeholder="Cidade" autocomplete="off"></div><div id="geoHint" class="geohint"></div>
     ${id ? `<label for="fNota">Notas e tratativas</label><textarea id="fNota" rows="3" placeholder="Registre a tratativa com o cliente…"></textarea><button class="btn ghost" id="fAnotar">Registrar nota</button><div id="fNotas">${listaNotas(l.notes)}</div>` : ""}
     ${hist ? `<div class="hist">${hist}</div>` : ""}<p id="fErr" class="geohint bad" role="alert"></p>
-    <div class="acts"><button class="btn" id="fSave">Salvar</button><button class="btn ghost" id="fCancel">Cancelar</button>${id ? `<button class="btn ghost" id="fLost">Marcar como perdido</button>` : ""}</div>`);
+    <div class="acts"><button class="btn" id="fSave">Salvar</button><button class="btn ghost" id="fCancel">Cancelar</button>${id ? `<button class="btn ghost" id="fLost">${l.lost ? "Reativar lead" : "Marcar como perdido"}</button>` : ""}</div>`);
 
   const origem = () => { const c = $("fCity").value.trim(), u = $("fUf").value; return c && u ? `${c}/${u}` : c; };
   const conferir = () => {
@@ -86,7 +87,7 @@ function abrirLead(id) {
   const falhar = e => { $("fErr").textContent = e.message; };
   $("fCancel").onclick = closeModal;
   $("fSave").onclick = async () => {
-    const dados = { name: $("fName").value, value: +$("fVal").value, stage: +$("fStage").value, channel: $("fChan").value, product: $("fProd").value, action: $("fAct").value, actionDate: $("fDate").value, origem: origem() };
+    const dados = { name: $("fName").value, value: +$("fVal").value, stage: +$("fStage").value, channel: $("fChan").value, product: $("fProd").value, action: $("fAct").value, actionDate: $("fDate").value, origem: origem(), telefone: $("fTel").value };
     $("fSave").disabled = true;
     try {
       if (id && $("fNota").value.trim()) await enviar("POST", rotaLead(id, "/notas"), { text: $("fNota").value });
@@ -104,7 +105,7 @@ function abrirLead(id) {
     } catch (e) { falhar(e); }
     $("fAnotar").disabled = false;
   };
-  $("fLost").onclick = async () => { try { await enviar("PUT", rotaLead(id, "/perdido")); closeModal(); } catch (e) { falhar(e); } };
+  $("fLost").onclick = async () => { try { await enviar("PUT", rotaLead(id, "/perdido"), l.lost ? { ligado: false } : undefined); closeModal(); } catch (e) { falhar(e); } };
 }
 
 function abrirPerdidos() {
@@ -127,6 +128,39 @@ $("kanban").addEventListener("dragstart", e => { const c = e.target.closest(".kc
 $("kanban").addEventListener("dragend", () => { arrastado = null; document.querySelectorAll(".kc.drag,.kcol.over").forEach(x => x.classList.remove("drag", "over")); });
 $("kanban").addEventListener("dragover", e => { const col = e.target.closest(".kcol"); if (!col || !arrastado) return; e.preventDefault(); document.querySelectorAll(".kcol.over").forEach(x => x !== col && x.classList.remove("over")); col.classList.add("over"); });
 $("kanban").addEventListener("drop", e => { const col = e.target.closest(".kcol"); if (!col || !arrastado) return; e.preventDefault(); mover(arrastado, +col.dataset.s); });
+const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const soDigitos = t => String(t || "").replace(/\D/g, "");
+/** Acha o lead pelo nome ou telefone, inclusive os perdidos (que não aparecem em nenhuma coluna). */
+function buscarLeads(termo) {
+  const q = semAcento(termo).trim(), d = soDigitos(termo);
+  if (!q) return [];
+  return CRM.leads.filter(l => semAcento(l.name).includes(q) || (d.length >= 3 && soDigitos(l.phone).includes(d)))
+    .sort((a, b) => a.lost - b.lost || semAcento(a.name).indexOf(q) - semAcento(b.name).indexOf(q) || a.name.localeCompare(b.name, "pt-BR")).slice(0, 8);
+}
+function mostrarBusca() {
+  const termo = $("buscaLead").value, achados = buscarLeads(termo), res = $("buscaRes");
+  res.style.display = termo.trim() ? "block" : "none";
+  res.innerHTML = achados.length ? achados.map(l => `<button type="button" data-lead="${esc(l.id)}"><b>${esc(l.name)}</b><small>${l.lost ? "Perdido · última etapa: " + esc(STAGES[l.stage]) : esc(STAGES[l.stage])} · ${brl(l.value)}${l.phone ? " · " + esc(l.phone) : ""}</small></button>`).join("") : `<p class="note">Nenhum lead encontrado.</p>`;
+}
+function irParaLead(id) {
+  $("buscaRes").style.display = "none";
+  const l = CRM.leads.find(x => x.id === id);
+  if (!l) return;
+  if (l.lost) return abrirLead(id);
+  const c = [...$("kanban").querySelectorAll(".kc")].find(x => x.dataset.id === id);
+  if (!c) return;
+  c.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  c.classList.remove("achado"); void c.offsetWidth; c.classList.add("achado");
+  setTimeout(() => c.classList.remove("achado"), 3000);
+}
+$("buscaLead").oninput = mostrarBusca;
+$("buscaLead").onfocus = mostrarBusca;
+$("buscaLead").onkeydown = e => {
+  if (e.key === "Escape") { $("buscaLead").value = ""; mostrarBusca(); }
+  if (e.key === "Enter") { const p = buscarLeads($("buscaLead").value)[0]; if (p) irParaLead(p.id); }
+};
+$("buscaRes").onclick = e => { const b = e.target.closest("[data-lead]"); if (b) irParaLead(b.dataset.lead); };
+document.addEventListener("click", e => { if (!e.target.closest(".busca")) $("buscaRes").style.display = "none"; });
 $("novoLead").onclick = () => abrirLead();
 $("perdidosBtn").onclick = abrirPerdidos;
 

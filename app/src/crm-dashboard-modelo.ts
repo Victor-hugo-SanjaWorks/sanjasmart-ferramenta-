@@ -58,6 +58,7 @@ export interface LeadDashboard {
   lost: boolean;
   lostAt: number | null;
   origem: string;
+  phone: string;
   notes: { id: string; at: number; text: string }[];
 }
 
@@ -99,6 +100,7 @@ const chaveCampo = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 
 const CAMPOS_PRODUTO = ['produto'];
+const CAMPOS_TELEFONE = ['telefone', 'whatsapp', 'celular'];
 const CAMPOS_LOCAL = ['cidadeuf', 'cidadeestado', 'cidade', 'localizacao', 'origemgeografica'];
 
 export function montarDados(entrada: {
@@ -198,6 +200,7 @@ export function montarDados(entrada: {
       lost: perdido,
       lostAt,
       origem: campo(CAMPOS_LOCAL),
+      phone: campo(CAMPOS_TELEFONE),
       notes: (notas.get(c.id) ?? []).map((n) => ({ id: n.id, at: new Date(n.criado_em).getTime(), text: n.texto })),
     });
   }
