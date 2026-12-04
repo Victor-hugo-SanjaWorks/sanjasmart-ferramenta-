@@ -165,5 +165,5 @@ $("novoLead").onclick = () => abrirLead();
 $("perdidosBtn").onclick = abrirPerdidos;
 
 if (new URLSearchParams(location.search).get("tela") === "pipeline") showPage("pipe");
-/* As duas abas do painel (Dashboard e Pipeline) são iframes: recarrega quando esta volta a aparecer. */
+/* A aba Dashboard do painel é um iframe: recarrega quando ela volta a aparecer. */
 new IntersectionObserver(e => { if (e[0].isIntersecting) load(); }).observe(document.body);
