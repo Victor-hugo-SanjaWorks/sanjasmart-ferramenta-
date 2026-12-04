@@ -13,9 +13,11 @@ Infra (postgres/redis/qdrant/directus) compartilhada com o Tilit.
 
 ## Pipeline comercial
 
-Comercial > Pipeline é o quadro de leads do time de vendas, e Comercial > Dashboard mostra os
-indicadores dele. Os dois usam o funil "Comercial Sanja Smart", separado do funil principal: os
-contatos que chegam pelo WhatsApp não entram no quadro (o CRM antigo continua em `/crm/`).
+Comercial > Dashboard abre no Pipeline, o quadro de leads do time de vendas; o menu lateral dela
+leva aos indicadores (Overview, Funil, Performance, Growth, Forecast) e ao SEO. Tudo usa o funil
+"Comercial Sanja Smart", separado do funil principal: os contatos que chegam pelo WhatsApp não
+entram no quadro (o CRM antigo continua em `/crm/`). Internamente a aba se chama `crm`, que é a
+chave das permissões dos usuários; `?aba=dashboard` continua funcionando.
 
 O lead guarda o telefone do cliente (campo opcional, 8 a 15 dígitos). O campo de busca no topo do Pipeline
 acha o lead pelo nome (sem diferenciar acento) ou pelo telefone, inclusive os perdidos.
