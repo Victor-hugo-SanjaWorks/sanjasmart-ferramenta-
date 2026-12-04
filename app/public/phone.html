@@ -871,7 +871,6 @@
       overflow: hidden;
     }
     #view-crm,
-    #view-dashboard,
     #view-calendario,
     #view-campanhas {
       padding: 0;
@@ -883,7 +882,6 @@
       height: 100%;
     }
     #crm-frame,
-    #dashboard-frame,
     #calendario-frame,
     #campanhas-frame {
       width: 100%;
@@ -4215,7 +4213,7 @@
             </span>
             <span class="nav-label">Conversas</span>
           </button>
-        <button type="button" class="nav-item" data-modulo="comercial" data-view="dashboard" onclick="switchView('dashboard')">
+        <button type="button" class="nav-item" data-modulo="comercial" data-view="crm" onclick="switchView('crm')">
             <span class="nav-icon-wrap">
               <span class="nav-icon">
                 <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -4226,18 +4224,6 @@
               </span>
             </span>
             <span class="nav-label">Dashboard</span>
-          </button>
-        <button type="button" class="nav-item" data-modulo="comercial" data-view="crm" onclick="switchView('crm')">
-            <span class="nav-icon-wrap">
-              <span class="nav-icon">
-                <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="3" y="4" width="5.5" height="12" rx="1.2" stroke="currentColor" stroke-width="1.5"/>
-                  <rect x="10.5" y="4" width="5.5" height="12" rx="1.2" stroke="currentColor" stroke-width="1.5"/>
-                  <path d="M5 8h1.5M5 11h1.5M12.5 8H14M12.5 11H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                </svg>
-              </span>
-            </span>
-            <span class="nav-label">Pipeline</span>
           </button>
         <button type="button" class="nav-item" data-modulo="comercial" data-view="campanhas" onclick="switchView('campanhas')">
             <span class="nav-icon-wrap">
@@ -4677,17 +4663,7 @@
         <div class="chat-wrap">
           <iframe
             id="crm-frame"
-            title="Pipeline"
-            allow="clipboard-read; clipboard-write"
-          ></iframe>
-        </div>
-      </div>
-
-      <div id="view-dashboard" class="view">
-        <div class="chat-wrap">
-          <iframe
-            id="dashboard-frame"
-            title="BI Comercial"
+            title="Dashboard"
             allow="clipboard-read; clipboard-write"
           ></iframe>
         </div>
@@ -5147,7 +5123,7 @@
       conversas: { titulo: 'Conversas', desc: 'Atendimento e controle em massa' },
       proativos: { titulo: 'Proativos', desc: 'Campanhas e disparos' },
       precos: { titulo: 'Preços', desc: 'Tabela de preços' },
-      crm: { titulo: 'CRM', desc: 'Kanban de leads e contatos' },
+      crm: { titulo: 'Dashboard', desc: 'Pipeline de leads e indicadores comerciais' },
       calendario: { titulo: 'Calendário', desc: 'Agendas e horários' },
       campanhas: { titulo: 'Campanhas', desc: 'Disparos WhatsApp agendados' },
     };
@@ -5723,9 +5699,6 @@
       if (view === 'crm') {
         garantirCrmFrame();
       }
-      if (view === 'dashboard') {
-        garantirDashboardFrame();
-      }
       if (view === 'calendario') {
         if (!window.__UI_FLAGS__ || !window.__UI_FLAGS__.calendario) {
           switchView('assistente');
@@ -5770,17 +5743,6 @@
         frame.setAttribute('data-crm-ok', '1');
       };
       frame.src = '/dashboard/?tela=pipeline&v=' + Date.now();
-    }
-
-    function garantirDashboardFrame() {
-      var frame = document.getElementById('dashboard-frame');
-      if (!frame) return;
-      if (frame.getAttribute('src') && frame.getAttribute('data-dash-ok') === '1') return;
-      frame.setAttribute('data-dash-ok', '0');
-      frame.onload = function () {
-        frame.setAttribute('data-dash-ok', '1');
-      };
-      frame.src = '/dashboard/?v=' + Date.now();
     }
 
     function garantirCalendarioFrame() {

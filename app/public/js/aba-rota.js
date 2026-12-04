@@ -8,7 +8,6 @@
     'prompt',
     'conversas',
     'crm',
-    'dashboard',
     'calendario',
     'campanhas',
     'proativos',
@@ -20,8 +19,12 @@
     return 'tilit_aba_ativa:' + base;
   }
 
+  // A aba Dashboard antiga foi unificada com a 'crm' (que hoje se chama Dashboard).
+  var APELIDOS = { dashboard: 'crm' };
+
   function validar(v) {
     v = String(v || '').trim().toLowerCase();
+    v = APELIDOS[v] || v;
     return VIEWS.indexOf(v) >= 0 ? v : null;
   }
 
